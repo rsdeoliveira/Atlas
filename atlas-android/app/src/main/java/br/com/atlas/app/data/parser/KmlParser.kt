@@ -55,6 +55,10 @@ class KmlParser {
             val longitude = valores[0].trim().toDoubleOrNull() ?: continue
             val latitude = valores[1].trim().toDoubleOrNull() ?: continue
 
+// Valida os limites geográficos das coordenadas.
+            if (longitude !in -180.0..180.0) continue
+            if (latitude !in -90.0..90.0) continue
+
             val nome = placemark
                 .getElementsByTagNameNS("*", "name")
                 .item(0)?.textContent?.trim()

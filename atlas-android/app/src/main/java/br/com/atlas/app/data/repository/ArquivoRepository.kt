@@ -26,13 +26,28 @@ class ArquivoRepository(context: Context) {
 
     suspend fun importarArquivo(uri: Uri): ArquivoGeografico {
 
-        val nomeArquivo = obterNomeArquivo(uri)
+        val nomeRecebido = obterNomeArquivo(uri).trim().trimEnd('.')
 
-        require(
-            nomeArquivo.endsWith(".kml", true) ||
-                    nomeArquivo.endsWith(".kmz", true)
-        ) {
-            "Formato de arquivo não suportado."
+        val tipoMime = appContext.contentResolver
+            .getType(uri)
+            ?.substringBefore(";")
+            ?.trim()
+            ?.lowercase()
+
+        val nomeArquivo = when {
+            nomeRecebido.endsWith(".kml", true) -> nomeRecebido
+
+            nomeRecebido.endsWith(".kmz", true) -> nomeRecebido
+
+            tipoMime == "application/vnd.google-earth.kml+xml" ->
+                "$nomeRecebido.kml"
+
+            tipoMime == "application/vnd.google-earth.kmz" ->
+                "$nomeRecebido.kmz"
+
+            else -> throw IllegalArgumentException(
+                "Formato não suportado. Nome: $nomeRecebido | MIME: $tipoMime"
+            )
         }
 
         val diretorio = File(appContext.filesDir, "arquivos_importados")
@@ -59,11 +74,23 @@ class ArquivoRepository(context: Context) {
 
             val uriLocal = Uri.fromFile(arquivoDestino)
 
-            val pontos = parser.lerArquivo(
-                context = appContext,
-                uri = uriLocal,
-                nomeArquivo = nomeArquivo
-            )
+            val pontos = try {
+                parser.lerArquivo(
+                    context = appContext,
+                    uri = uriLocal,
+                    nomeArquivo = nomeArquivo
+                )
+            } catch (erro: Exception) {
+                throw IllegalArgumentException(
+                    "O arquivo KML/KMZ está inválido ou corrompido. " +
+                            "Verifique o arquivo original e tente importá-lo novamente.",
+                    erro
+                )
+            }
+
+            require(pontos.isNotEmpty()) {
+                "Nenhum ponto geográfico encontrado no arquivo."
+            }
 
             val resultado = database.withTransaction {
 

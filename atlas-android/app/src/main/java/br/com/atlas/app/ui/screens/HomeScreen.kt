@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,10 +23,11 @@ import kotlinx.coroutines.delay
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import br.com.atlas.app.ImportRequest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen() {
+fun HomeScreen(importRequest: ImportRequest? = null) {
 
     val context = LocalContext.current
     val escopo = rememberCoroutineScope()
@@ -78,58 +80,71 @@ fun HomeScreen() {
         mutableStateOf(false)
     }
 
-    val seletorArquivo = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    var handledImportRequestId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
 
-        if (uri != null) {
-
+    val processarImportacoes: (List<Uri>) -> Unit = { uris ->
+        if (uris.isNotEmpty()) {
             escopo.launch {
-
                 carregando = true
-                mensagem = "Processando arquivo..."
+                mensagem = "Processando ${uris.size} arquivo(s)..."
 
                 try {
-
                     val resultado = withContext(Dispatchers.IO) {
+                        var sucessos = 0
+                        val falhas = mutableListOf<String>()
+                        uris.forEachIndexed { indice, uri ->
+                            try {
+                                repository.importarArquivo(uri)
+                                sucessos++
+                            } catch (erro: Exception) {
+                                falhas.add(
+                                    "Arquivo ${indice + 1}: ${erro.message ?: "Falha na importação."}"
+                                )
+                            }
+                        }
+                        sucessos to falhas
+                    }
 
-                        val arquivo = repository.importarArquivo(uri)
+                    pontos = emptyList()
+                    pesquisa = ""
 
-                        val equipamentos =
-                            repository.listarEquipamentosPorArquivo(arquivo.id)
+                    mensagem = buildString {
+                        append("${resultado.first} arquivo(s) processado(s) com sucesso.")
 
-                        equipamentos.map { equipamento ->
+                        if (resultado.second.isNotEmpty()) {
+                            append("\n${resultado.second.size} arquivo(s) com erro.")
 
-                            PontoGeografico(
-                                identificador = equipamento.identificador,
-                                nome = equipamento.nome,
-                                descricao = equipamento.descricao,
-                                latitude = equipamento.latitude,
-                                longitude = equipamento.longitude
-                            )
+                            resultado.second.forEach { erro ->
+                                append("\n\n$erro")
+                            }
                         }
                     }
 
-                    pontos = resultado
-                    pesquisa = ""
-
-                    mensagem = "Arquivo importado com sucesso. ${resultado.size} ponto(s) carregados."
-
-                } catch (erro: Exception) {
-
-                    pontos = emptyList()
-
-                    mensagem = "Erro ao importar: ${
-                        erro.message ?: "Falha na leitura do arquivo."
-                    }"
-
                 } finally {
-
                     carregando = false
                 }
             }
         }
     }
+
+    LaunchedEffect(importRequest?.id) {
+        val request = importRequest
+        if (request != null && request.id != handledImportRequestId) {
+            // Record before launching so activity recreation cannot start this URI twice.
+            handledImportRequestId = request.id
+            processarImportacoes(request.uris)
+        }
+    }
+
+
+    val seletorArquivo = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        processarImportacoes(uris)
+    }
+
 
     if (mostrarMeusArquivos) {
 
