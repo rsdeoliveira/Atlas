@@ -24,6 +24,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import br.com.atlas.app.ImportRequest
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +48,7 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
     }
 
     var mensagem by remember {
-        mutableStateOf("Nenhum arquivo importado.")
+        mutableStateOf("")
     }
 
     var carregando by remember {
@@ -110,8 +113,12 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                     pontos = emptyList()
                     pesquisa = ""
 
+
+                    val mensagemSucesso =
+                        "${resultado.first} arquivo(s) processado(s) com sucesso."
+
                     mensagem = buildString {
-                        append("${resultado.first} arquivo(s) processado(s) com sucesso.")
+                        append(mensagemSucesso)
 
                         if (resultado.second.isNotEmpty()) {
                             append("\n${resultado.second.size} arquivo(s) com erro.")
@@ -121,6 +128,16 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                             }
                         }
                     }
+
+// Remove a mensagem de sucesso após 3 segundo.
+                    if (resultado.second.isEmpty()) {
+                        delay(3000)
+
+                        if (mensagem == mensagemSucesso) {
+                            mensagem = ""
+                        }
+                    }
+
 
                 } finally {
                     carregando = false
@@ -197,6 +214,9 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
 
             aoVoltar = {
                 mostrarMeusArquivos = false
+                pesquisa = ""
+                resultados = emptyList()
+                pontos = emptyList()
             }
         )
 
@@ -212,21 +232,25 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
             }
         ) { innerPadding ->
 
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(16.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
+                // Subtítulo
                 Text(
                     text = "Sistema de Localização de Pontos",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(28.dp))
 
+                // Importação
                 Button(
                     onClick = {
                         seletorArquivo.launch(
@@ -239,114 +263,162 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                             )
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
                     enabled = !carregando
                 ) {
                     Text("Importar arquivo KML/KMZ")
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                if (carregando) {
-                    CircularProgressIndicator()
-                }
-
-                Text(
-                    text = mensagem,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
+                // Meus arquivos
                 OutlinedButton(
                     onClick = {
                         mostrarMeusArquivos = true
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     enabled = !carregando
                 ) {
                     Text("Meus arquivos")
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = pesquisa,
-                    onValueChange = {
-                        pesquisa = it
-                    },
-                    label = {
-                        Text("Pesquisar ponto")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !carregando
-                )
+                // Mensagem de importação e carregamento
+                if (carregando) {
+                    CircularProgressIndicator()
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                if (mensagem.isNotBlank()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Text(
+                            text = mensagem,
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                if (pesquisa.isNotBlank()) {
+                // Pesquisa
+                Text(
+                    text = "Localizar equipamento",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleMedium
+                )
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = pesquisa,
+                    onValueChange = { pesquisa = it },
+                    label = { Text("Digite o número ou nome do ponto") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !carregando,
+                    singleLine = true,
+                    shape = RoundedCornerShape(50.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (pesquisa.isNotBlank()) {
                     Text(
                         text = "${resultados.size} resultado(s) encontrado(s).",
-                        style = MaterialTheme.typography.bodyMedium
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 
+                // Resultados
 
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 350.dp)
+                        .weight(1f)
                 ) {
                     items(resultados.take(50)) { resultado ->
 
-                        Column(
+                        Card(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(vertical = 6.dp)
                                 .clickable {
                                     val coordenadas = Uri.parse(
                                         "geo:${resultado.latitude},${resultado.longitude}?q=${resultado.latitude},${resultado.longitude}"
                                     )
 
-                                    val intent = Intent(Intent.ACTION_VIEW, coordenadas)
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        coordenadas
+                                    )
 
                                     context.startActivity(intent)
-                                }
-                                .padding(vertical = 8.dp)
+                                },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         ) {
-
-                            Text(
-                                text = resultado.identificador
-                                    ?: resultado.nome
-                                    ?: "Ponto sem identificação",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-
-                            if (!resultado.nome.isNullOrBlank()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp)
+                            ) {
                                 Text(
-                                    text = resultado.nome,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    text = resultado.identificador
+                                        ?: resultado.nome
+                                        ?: "Ponto sem identificação",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                if (!resultado.nome.isNullOrBlank()) {
+                                    Text(
+                                        text = resultado.nome,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+
+                                if (!resultado.descricao.isNullOrBlank()) {
+                                    Text(
+                                        text = resultado.descricao,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = "Origem: ${resultado.nomeArquivo}",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = "Latitude: ${resultado.latitude}\nLongitude: ${resultado.longitude}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-
-                            if (!resultado.descricao.isNullOrBlank()) {
-                                Text(
-                                    text = resultado.descricao,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-
-                            Text(
-                                text = "Origem: ${resultado.nomeArquivo}",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-
-                            Text(
-                                text = "Latitude: ${resultado.latitude}\nLongitude: ${resultado.longitude}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            HorizontalDivider()
                         }
                     }
                 }
@@ -354,3 +426,4 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
         }
     }
 }
+
