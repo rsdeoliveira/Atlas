@@ -1,8 +1,6 @@
+
 package br.com.atlas.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -15,10 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import br.com.atlas.app.data.model.PontoGeografico
-import br.com.atlas.app.data.parser.ArquivoGeograficoParser
+import br.com.atlas.app.data.repository.ArquivoRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import br.com.atlas.app.data.model.ResultadoPesquisa
+import kotlinx.coroutines.delay
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +29,14 @@ fun HomeScreen() {
 
     val context = LocalContext.current
     val escopo = rememberCoroutineScope()
+
+    val repository = remember {
+        ArquivoRepository(context)
+    }
+
+    var resultados by remember {
+        mutableStateOf<List<ResultadoPesquisa>>(emptyList())
+    }
 
     var pontos by remember {
         mutableStateOf<List<PontoGeografico>>(emptyList())
@@ -43,8 +54,28 @@ fun HomeScreen() {
         mutableStateOf("")
     }
 
-    val parser = remember {
-        ArquivoGeograficoParser()
+    LaunchedEffect(pesquisa) {
+        val termo = pesquisa.trim()
+
+        if (termo.isBlank()) {
+            resultados = emptyList()
+        } else {
+            delay(300)
+
+            try {
+                resultados = withContext(Dispatchers.IO) {
+                    repository.pesquisarPontos(termo)
+                }
+            } catch (erro: Exception) {
+                mensagem = "Erro na pesquisa: ${
+                    erro.message ?: "Falha na consulta."
+                }"
+            }
+        }
+    }
+
+    var mostrarMeusArquivos by remember {
+        mutableStateOf(false)
     }
 
     val seletorArquivo = rememberLauncherForActivityResult(
@@ -62,18 +93,27 @@ fun HomeScreen() {
 
                     val resultado = withContext(Dispatchers.IO) {
 
-                        val nomeArquivo = obterNomeArquivo(context, uri)
+                        val arquivo = repository.importarArquivo(uri)
 
-                        parser.lerArquivo(
-                            context = context,
-                            uri = uri,
-                            nomeArquivo = nomeArquivo
-                        )
+                        val equipamentos =
+                            repository.listarEquipamentosPorArquivo(arquivo.id)
+
+                        equipamentos.map { equipamento ->
+
+                            PontoGeografico(
+                                identificador = equipamento.identificador,
+                                nome = equipamento.nome,
+                                descricao = equipamento.descricao,
+                                latitude = equipamento.latitude,
+                                longitude = equipamento.longitude
+                            )
+                        }
                     }
 
                     pontos = resultado
+                    pesquisa = ""
 
-                    mensagem = "${resultado.size} ponto(s) encontrado(s)."
+                    mensagem = "Arquivo importado com sucesso. ${resultado.size} ponto(s) carregados."
 
                 } catch (erro: Exception) {
 
@@ -91,167 +131,211 @@ fun HomeScreen() {
         }
     }
 
-    val pontosFiltrados = pontos.filter { ponto ->
+    if (mostrarMeusArquivos) {
 
-        val termo = pesquisa.trim()
+        MeusArquivosScreen(
 
-        termo.isEmpty() ||
-                ponto.nome.orEmpty().contains(termo, ignoreCase = true) ||
-                ponto.descricao.orEmpty().contains(termo, ignoreCase = true)
-    }
+            aoSelecionarArquivo = { arquivo ->
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text("Atlas")
-                }
-            )
-        }
-    ) { innerPadding ->
+                escopo.launch {
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+                    mostrarMeusArquivos = false
+                    carregando = true
+                    mensagem = "Carregando pontos do arquivo..."
 
-            Text(
-                text = "Sistema de Localização de Pontos",
-                style = MaterialTheme.typography.titleMedium
-            )
+                    try {
 
-            Spacer(modifier = Modifier.height(24.dp))
+                        val resultado = withContext(Dispatchers.IO) {
 
-            Button(
-                onClick = {
-                    seletorArquivo.launch(
-                        arrayOf(
-                            "application/vnd.google-earth.kml+xml",
-                            "application/vnd.google-earth.kmz",
-                            "application/xml",
-                            "text/xml",
-                            "application/zip"
-                        )
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !carregando
-            ) {
-                Text("Importar arquivo KML/KMZ")
-            }
+                            val equipamentos =
+                                repository.listarEquipamentosPorArquivo(arquivo.id)
 
-            Spacer(modifier = Modifier.height(16.dp))
+                            equipamentos.map { equipamento ->
 
-            if (carregando) {
-                CircularProgressIndicator()
-            }
-
-            Text(
-                text = mensagem,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedButton(
-                onClick = {
-                    // Lista de arquivos será implementada posteriormente.
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Meus arquivos")
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            OutlinedTextField(
-                value = pesquisa,
-                onValueChange = {
-                    pesquisa = it
-                },
-                label = {
-                    Text("Pesquisar ponto")
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = pontos.isNotEmpty()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (pesquisa.isNotBlank()) {
-
-                Text(
-                    text = "${pontosFiltrados.size} resultado(s) encontrado(s).",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 350.dp)
-            ) {
-
-                items(pontosFiltrados.take(50)) { ponto ->
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                    ) {
-
-                        Text(
-                            text = ponto.nome ?: "Ponto sem nome",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-
-                        if (!ponto.descricao.isNullOrBlank()) {
-                            Text(
-                                text = ponto.descricao,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                                PontoGeografico(
+                                    identificador = equipamento.identificador,
+                                    nome = equipamento.nome,
+                                    descricao = equipamento.descricao,
+                                    latitude = equipamento.latitude,
+                                    longitude = equipamento.longitude
+                                )
+                            }
                         }
 
-                        Text(
-                            text = "Latitude: ${ponto.latitude}\nLongitude: ${ponto.longitude}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        pontos = resultado
+                        pesquisa = ""
 
-                        HorizontalDivider()
+                        mensagem = "${resultado.size} ponto(s) encontrados em ${arquivo.nome}."
+
+                    } catch (erro: Exception) {
+
+                        mensagem = "Erro ao carregar arquivo: ${
+                            erro.message ?: "Falha na consulta."
+                        }"
+
+                    } finally {
+
+                        carregando = false
+                    }
+                }
+            },
+
+            aoVoltar = {
+                mostrarMeusArquivos = false
+            }
+        )
+
+    } else {
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text("Atlas")
+                    }
+                )
+            }
+        ) { innerPadding ->
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+
+                Text(
+                    text = "Sistema de Localização de Pontos",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Button(
+                    onClick = {
+                        seletorArquivo.launch(
+                            arrayOf(
+                                "application/vnd.google-earth.kml+xml",
+                                "application/vnd.google-earth.kmz",
+                                "application/xml",
+                                "text/xml",
+                                "application/zip"
+                            )
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !carregando
+                ) {
+                    Text("Importar arquivo KML/KMZ")
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (carregando) {
+                    CircularProgressIndicator()
+                }
+
+                Text(
+                    text = mensagem,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        mostrarMeusArquivos = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !carregando
+                ) {
+                    Text("Meus arquivos")
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = pesquisa,
+                    onValueChange = {
+                        pesquisa = it
+                    },
+                    label = {
+                        Text("Pesquisar ponto")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !carregando
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (pesquisa.isNotBlank()) {
+
+                    Text(
+                        text = "${resultados.size} resultado(s) encontrado(s).",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 350.dp)
+                ) {
+                    items(resultados.take(50)) { resultado ->
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val coordenadas = Uri.parse(
+                                        "geo:${resultado.latitude},${resultado.longitude}?q=${resultado.latitude},${resultado.longitude}"
+                                    )
+
+                                    val intent = Intent(Intent.ACTION_VIEW, coordenadas)
+
+                                    context.startActivity(intent)
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+
+                            Text(
+                                text = resultado.identificador
+                                    ?: resultado.nome
+                                    ?: "Ponto sem identificação",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+
+                            if (!resultado.nome.isNullOrBlank()) {
+                                Text(
+                                    text = resultado.nome,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            if (!resultado.descricao.isNullOrBlank()) {
+                                Text(
+                                    text = resultado.descricao,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            Text(
+                                text = "Origem: ${resultado.nomeArquivo}",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+
+                            Text(
+                                text = "Latitude: ${resultado.latitude}\nLongitude: ${resultado.longitude}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
         }
     }
-}
-
-private fun obterNomeArquivo(
-    context: Context,
-    uri: Uri
-): String {
-
-    var nome = uri.lastPathSegment ?: "arquivo"
-
-    context.contentResolver.query(
-        uri,
-        arrayOf(OpenableColumns.DISPLAY_NAME),
-        null,
-        null,
-        null
-    )?.use { cursor ->
-
-        if (cursor.moveToFirst()) {
-
-            val indice = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-
-            if (indice >= 0) {
-                nome = cursor.getString(indice) ?: nome
-            }
-        }
-    }
-
-    return nome
 }

@@ -59,12 +59,17 @@ class KmlParser {
                 .getElementsByTagNameNS("*", "name")
                 .item(0)?.textContent?.trim()
 
+            val identificador = nome?.takeIf {
+                it.matches(Regex("\\d{4,11}"))
+            }
+
             val descricao = placemark
                 .getElementsByTagNameNS("*", "description")
                 .item(0)?.textContent?.trim()
 
             pontos.add(
                 PontoGeografico(
+                    identificador = identificador,
                     nome = nome,
                     descricao = descricao,
                     latitude = latitude,
