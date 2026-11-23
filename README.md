@@ -6,27 +6,37 @@ O Atlas mantém os arquivos importados e os pontos extraídos no armazenamento l
 
 ## Capturas de tela
 
-As imagens abaixo mostram a interface do Atlas em funcionamento.
-
-### Tela inicial
-
-<img src="docs/screenshots/tela-inicial.png" alt="Tela inicial do Atlas" width="320">
-
-### Menu lateral
-
-<img src="docs/screenshots/menu-lateral.png" alt="Menu lateral do Atlas" width="320">
-
-### Estado inicial sem arquivos
-
-<img src="docs/screenshots/estado-vazio.png" alt="Estado vazio com orientação para importar arquivos" width="320">
-
-### Meus arquivos
-
-<img src="docs/screenshots/meus-arquivos.png" alt="Gerenciamento dos arquivos importados" width="320">
-
-### Pesquisa de equipamentos
-
-<img src="docs/screenshots/pesquisa-resultados.png" alt="Resultados de pesquisa, incluindo identificadores repetidos" width="320">
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/tela-inicial.png" alt="Tela inicial do Atlas" width="280">
+      <br>
+      <strong>Tela inicial</strong>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/menu-lateral.png" alt="Menu lateral do Atlas" width="280">
+      <br>
+      <strong>Menu lateral</strong>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/estado-vazio.png" alt="Estado vazio com orientação para importar arquivos" width="280">
+      <br>
+      <strong>Estado sem arquivos</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/meus-arquivos.png" alt="Gerenciamento dos arquivos importados" width="280">
+      <br>
+      <strong>Meus arquivos</strong>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/pesquisa-resultados.png" alt="Resultados de pesquisa com identificadores repetidos" width="280">
+      <br>
+      <strong>Pesquisa de equipamentos</strong>
+    </td>
+  </tr>
+</table>
 
 ## Funcionalidades
 

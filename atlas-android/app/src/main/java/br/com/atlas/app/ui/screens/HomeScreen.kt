@@ -27,6 +27,23 @@ import br.com.atlas.app.ImportRequest
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +51,10 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
 
     val context = LocalContext.current
     val escopo = rememberCoroutineScope()
+
+    val estadoMenu = rememberDrawerState(
+        initialValue = DrawerValue.Closed
+    )
 
     val repository = remember {
         ArquivoRepository(context)
@@ -47,6 +68,10 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
         mutableStateOf<List<PontoGeografico>>(emptyList())
     }
 
+    var existemArquivosImportados by remember {
+        mutableStateOf(false)
+    }
+
     var mensagem by remember {
         mutableStateOf("")
     }
@@ -55,8 +80,18 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
         mutableStateOf(false)
     }
 
+    var detalhesErrosExpandidos by remember {
+        mutableStateOf(false)
+    }
+
     var pesquisa by remember {
         mutableStateOf("")
+    }
+
+    LaunchedEffect(Unit) {
+        existemArquivosImportados = withContext(Dispatchers.IO) {
+            repository.listarArquivos().isNotEmpty()
+        }
     }
 
     LaunchedEffect(pesquisa) {
@@ -113,6 +148,9 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                     pontos = emptyList()
                     pesquisa = ""
 
+                    existemArquivosImportados = withContext(Dispatchers.IO) {
+                        repository.listarArquivos().isNotEmpty()
+                    }
 
                     val mensagemSucesso =
                         "${resultado.first} arquivo(s) processado(s) com sucesso."
@@ -129,14 +167,12 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                         }
                     }
 
-// Remove a mensagem de sucesso após 3 segundo.
-                    if (resultado.second.isEmpty()) {
-                        delay(3000)
+                    carregando = false
 
-                        if (mensagem == mensagemSucesso) {
-                            mensagem = ""
-                        }
-                    }
+// Remove o feedback após 3 segundos
+                    delay(3000)
+                    mensagem = ""
+                    detalhesErrosExpandidos = false
 
 
                 } finally {
@@ -217,163 +253,257 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                 pesquisa = ""
                 resultados = emptyList()
                 pontos = emptyList()
+
+                escopo.launch {
+                    existemArquivosImportados = withContext(Dispatchers.IO) {
+                        repository.listarArquivos().isNotEmpty()
+                    }
+                }
             }
         )
 
     } else {
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text("Atlas")
-                    }
-                )
-            }
-        ) { innerPadding ->
+        ModalNavigationDrawer(
+            drawerState = estadoMenu,
+            drawerContent = {
+                ModalDrawerSheet {
 
+                    Spacer(modifier = Modifier.height(24.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-
-                // Subtítulo
-                Text(
-                    text = "Sistema de Localização de Pontos",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                // Importação
-                Button(
-                    onClick = {
-                        seletorArquivo.launch(
-                            arrayOf(
-                                "application/vnd.google-earth.kml+xml",
-                                "application/vnd.google-earth.kmz",
-                                "application/xml",
-                                "text/xml",
-                                "application/zip"
-                            )
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    enabled = !carregando
-                ) {
-                    Text("Importar arquivo KML/KMZ")
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Meus arquivos
-                OutlinedButton(
-                    onClick = {
-                        mostrarMeusArquivos = true
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    enabled = !carregando
-                ) {
-                    Text("Meus arquivos")
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Mensagem de importação e carregamento
-                if (carregando) {
-                    CircularProgressIndicator()
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-
-                if (mensagem.isNotBlank()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
+                    // Cabeçalho do menu
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.Start
                     ) {
                         Text(
-                            text = mensagem,
-                            modifier = Modifier.padding(16.dp),
+                            text = "Atlas",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = "Localização de Pontos",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider()
 
-                // Pesquisa
-                Text(
-                    text = "Localizar equipamento",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = pesquisa,
-                    onValueChange = { pesquisa = it },
-                    label = { Text("Digite o número ou nome do ponto") },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !carregando,
-                    singleLine = true,
-                    shape = RoundedCornerShape(50.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary
+                    // Meus arquivos
+                    NavigationDrawerItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Folder,
+                                contentDescription = null
+                            )
+                        },
+                        label = {
+                            Text("Meus arquivos")
+                        },
+                        selected = false,
+                        onClick = {
+                            escopo.launch {
+                                estadoMenu.close()
+                                mostrarMeusArquivos = true
+                            }
+                        }
                     )
-                )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    // Importar KML/KMZ
+                    NavigationDrawerItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.FileUpload,
+                                contentDescription = null
+                            )
+                        },
+                        label = {
+                            Text("Importar KML/KMZ")
+                        },
+                        selected = false,
+                        onClick = {
+                            escopo.launch {
+                                estadoMenu.close()
 
-                if (pesquisa.isNotBlank()) {
-                    Text(
-                        text = "${resultados.size} resultado(s) encontrado(s).",
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                                seletorArquivo.launch(
+                                    arrayOf(
+                                        "application/vnd.google-earth.kml+xml",
+                                        "application/vnd.google-earth.kmz",
+                                        "application/xml",
+                                        "text/xml",
+                                        "application/zip"
+                                    )
+                                )
+                            }
+                        }
                     )
                 }
+            }
+        ) {
 
-                // Resultados
+            Scaffold(
+                topBar = {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Atlas",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
 
-                LazyColumn(
+                                Text(
+                                    text = "Sistema de Localização de Pontos",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        navigationIcon = {
+                            TextButton(
+                                onClick = {
+                                    escopo.launch {
+                                        estadoMenu.open()
+                                    }
+                                }
+                            ) {
+                                Text("☰")
+                            }
+                        }
+                    )
+                }
+            ) { innerPadding ->
+
+
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    items(resultados.take(50)) { resultado ->
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+
+                    OutlinedTextField(
+                        value = pesquisa,
+                        onValueChange = { pesquisa = it },
+                        label = { Text("Digite o número ou nome do ponto") },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !carregando && existemArquivosImportados,
+                        singleLine = true,
+                        shape = RoundedCornerShape(50.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary
+                        )
+                    )
+
+                    if (!existemArquivosImportados && !carregando) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Folder,
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "Nenhum arquivo importado",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Carregue seus arquivos para começar a localizar equipamentos.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Button(
+                                onClick = {
+                                    seletorArquivo.launch(
+                                        arrayOf(
+                                            "application/vnd.google-earth.kml+xml",
+                                            "application/vnd.google-earth.kmz",
+                                            "application/xml",
+                                            "text/xml",
+                                            "application/zip"
+                                        )
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                                enabled = !carregando
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.FileUpload,
+                                    contentDescription = null
+                                )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Text("Carregar arquivos KML/KMZ")
+                            }
+                        }
+                    }
+
+                    if (carregando) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
+                            )
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Text(
+                                text = "Importando arquivos...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    if (mensagem.isNotBlank() && !carregando) {
+
+                        val linhasMensagem = mensagem.lines().filter { it.isNotBlank() }
+                        val resumo = linhasMensagem.take(2)
+                        val detalhesErros = linhasMensagem.drop(2)
 
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clickable {
-                                    val coordenadas = Uri.parse(
-                                        "geo:${resultado.latitude},${resultado.longitude}?q=${resultado.latitude},${resultado.longitude}"
-                                    )
-
-                                    val intent = Intent(
-                                        Intent.ACTION_VIEW,
-                                        coordenadas
-                                    )
-
-                                    context.startActivity(intent)
-                                },
-                            shape = RoundedCornerShape(16.dp),
+                                .padding(vertical = 8.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant
                             )
@@ -381,43 +511,173 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
                             Column(
                                 modifier = Modifier.padding(16.dp)
                             ) {
-                                Text(
-                                    text = resultado.identificador
-                                        ?: resultado.nome
-                                        ?: "Ponto sem identificação",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
 
-                                if (!resultado.nome.isNullOrBlank()) {
-                                    Text(
-                                        text = resultado.nome,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
+                                // Resumo da importação
+                                resumo.forEachIndexed { indice, texto ->
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = if (indice == 0) {
+                                                Icons.Default.CheckCircle
+                                            } else {
+                                                Icons.Default.ErrorOutline
+                                            },
+                                            contentDescription = null,
+                                            tint = if (indice == 0) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.error
+                                            }
+                                        )
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        Text(
+                                            text = texto,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    if (indice < resumo.lastIndex) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
                                 }
 
-                                if (!resultado.descricao.isNullOrBlank()) {
+                                // Detalhes dos erros
+                                if (detalhesErros.isNotEmpty()) {
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    HorizontalDivider()
+
+                                    TextButton(
+                                        onClick = {
+                                            detalhesErrosExpandidos =
+                                                !detalhesErrosExpandidos
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = if (detalhesErrosExpandidos) {
+                                                "Ocultar detalhes dos erros"
+                                            } else {
+                                                "Ver detalhes dos erros"
+                                            }
+                                        )
+
+                                        Icon(
+                                            imageVector = if (detalhesErrosExpandidos) {
+                                                Icons.Default.ExpandLess
+                                            } else {
+                                                Icons.Default.ExpandMore
+                                            },
+                                            contentDescription = null
+                                        )
+                                    }
+
+                                    if (detalhesErrosExpandidos) {
+                                        detalhesErros.forEach { erro ->
+
+                                            Text(
+                                                text = erro,
+                                                modifier = Modifier.padding(
+                                                    vertical = 6.dp
+                                                ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (pesquisa.isNotBlank()) {
+                        Text(
+                            text = "${resultados.size} resultado(s) encontrado(s).",
+                            modifier = Modifier.fillMaxWidth(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    // Resultados
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        items(resultados.take(50)) { resultado ->
+
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp)
+                                    .clickable {
+                                        val coordenadas = Uri.parse(
+                                            "geo:${resultado.latitude},${resultado.longitude}?q=${resultado.latitude},${resultado.longitude}"
+                                        )
+
+                                        val intent = Intent(
+                                            Intent.ACTION_VIEW,
+                                            coordenadas
+                                        )
+
+                                        context.startActivity(intent)
+                                    },
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp)
+                                ) {
                                     Text(
-                                        text = resultado.descricao,
+                                        text = resultado.identificador
+                                            ?: resultado.nome
+                                            ?: "Ponto sem identificação",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    if (!resultado.nome.isNullOrBlank()) {
+                                        Text(
+                                            text = resultado.nome,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+
+                                    if (!resultado.descricao.isNullOrBlank()) {
+                                        Text(
+                                            text = resultado.descricao,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        text = "Origem: ${resultado.nomeArquivo}",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Text(
+                                        text = "Latitude: ${resultado.latitude}\nLongitude: ${resultado.longitude}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "Origem: ${resultado.nomeArquivo}",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = "Latitude: ${resultado.latitude}\nLongitude: ${resultado.longitude}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }
@@ -426,4 +686,3 @@ fun HomeScreen(importRequest: ImportRequest? = null) {
         }
     }
 }
-
