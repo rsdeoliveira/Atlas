@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="br.com.atlas.app.data.parser.KmlParserTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-29T15:58:54.176Z" hostname="TOMAHAWK" time="0.047">
+  <properties/>
+  <testcase name="parsesPointWithNameDescriptionAndCoordinates" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.032"/>
+  <testcase name="skipsMalformedAndOutOfRangeCoordinates" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.001"/>
+  <testcase name="recognizesCurrentIdentifierFormatsAndPreservesNonMatchingEquipmentData" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.004"/>
+  <testcase name="usesCoordinatesFromOnlyTheFirstPoint" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.001"/>
+  <testcase name="readsNestedNameAndDescriptionTextIncludingCdata" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.001"/>
+  <testcase name="skipsPlacemarkWhenFirstPointHasNoCoordinates" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.002"/>
+  <testcase name="rejectsDoctypeDeclarations" classname="br.com.atlas.app.data.parser.KmlParserTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

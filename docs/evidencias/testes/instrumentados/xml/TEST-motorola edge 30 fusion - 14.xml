@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="12" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-29T16:13:12" hostname="localhost">
+  <testsuite name="br.com.atlas.app.ExampleInstrumentedTest" tests="1" failures="0" errors="0" skipped="0" time="0.001" timestamp="2026-11-29T16:13:12" hostname="localhost">
+    <properties>
+      <property name="device" value="0083364467" />
+    </properties>
+    <testcase name="useAppContext" classname="br.com.atlas.app.ExampleInstrumentedTest" time="0.001" />
+  </testsuite>
+  <testsuite name="br.com.atlas.app.data.dao.EquipamentoDaoSearchTest" tests="4" failures="0" errors="0" skipped="0" time="0.089" timestamp="2026-11-29T16:13:12" hostname="localhost">
+    <properties>
+      <property name="device" value="0083364467" />
+    </properties>
+    <testcase name="partialIdentifierSearchReturnsNoResults" classname="br.com.atlas.app.data.dao.EquipamentoDaoSearchTest" time="0.047" />
+    <testcase name="preservesTextSearchByNameAndDescription" classname="br.com.atlas.app.data.dao.EquipamentoDaoSearchTest" time="0.016" />
+    <testcase name="findsEachCurrentIdentifierFormatExactlyAndPreservesLeadingZeros" classname="br.com.atlas.app.data.dao.EquipamentoDaoSearchTest" time="0.018" />
+    <testcase name="emptySearchReturnsNoResults" classname="br.com.atlas.app.data.dao.EquipamentoDaoSearchTest" time="0.008" />
+  </testsuite>
+  <testsuite name="br.com.atlas.app.data.parser.KmlParserAndroidTest" tests="7" failures="0" errors="0" skipped="0" time="0.023" timestamp="2026-11-29T16:13:12" hostname="localhost">
+    <properties>
+      <property name="device" value="0083364467" />
+    </properties>
+    <testcase name="usesCoordinatesFromOnlyTheFirstPointOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.009" />
+    <testcase name="readsNestedNameAndDescriptionTextIncludingCdataOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.002" />
+    <testcase name="parsesValidKmlOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.002" />
+    <testcase name="skipsPlacemarkWhenFirstPointHasNoCoordinatesOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.003" />
+    <testcase name="rejectsExternalEntityDeclarationsOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.003" />
+    <testcase name="rejectsDoctypeOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.001" />
+    <testcase name="recognizesCurrentIdentifierFormatsAndRetainsNonMatchingNamesOnAndroidRuntime" classname="br.com.atlas.app.data.parser.KmlParserAndroidTest" time="0.003" />
+  </testsuite>
+</testsuites>
