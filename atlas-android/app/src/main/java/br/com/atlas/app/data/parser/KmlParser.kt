@@ -3,10 +3,9 @@ package br.com.atlas.app.data.parser
 import android.content.Context
 import android.net.Uri
 import br.com.atlas.app.data.model.PontoGeografico
-import org.w3c.dom.Element
-import org.xml.sax.InputSource
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
-import javax.xml.parsers.DocumentBuilderFactory
 
 class KmlParser {
 
@@ -23,65 +22,94 @@ class KmlParser {
     fun lerStream(inputStream: InputStream): List<PontoGeografico> {
 
         val pontos = mutableListOf<PontoGeografico>()
-
-        val factory = DocumentBuilderFactory.newInstance()
+        val factory = XmlPullParserFactory.newInstance()
         factory.isNamespaceAware = true
-        val builder = factory.newDocumentBuilder()
+        val parser = factory.newPullParser()
+        // Android's XmlPullParser defaults to not processing document declarations.
+        // Read token events so a declaration is rejected instead of silently ignored.
+        parser.setInput(inputStream, null)
 
-        val document = builder.parse(InputSource(inputStream))
+        var placemarkAberto = false
+        var primeiroPointEncontrado = false
+        var profundidadePrimeiroPoint: Int? = null
+        var nome: String? = null
+        var descricao: String? = null
+        var textoCoordenadas: String? = null
 
-        val placemarks = document.getElementsByTagNameNS("*", "Placemark")
-
-        for (i in 0 until placemarks.length) {
-
-            val placemark = placemarks.item(i) as Element
-
-            val geometria = placemark.getElementsByTagNameNS("*", "Point")
-
-            if (geometria.length == 0) continue
-
-            val coordenadas = geometria.item(0) as Element
-            val elementosCoordenadas =
-                coordenadas.getElementsByTagNameNS("*", "coordinates")
-
-            if (elementosCoordenadas.length == 0) continue
-
-            val valores = elementosCoordenadas.item(0)
-                .textContent.trim()
-                .split(",")
-
-            if (valores.size < 2) continue
-
-            val longitude = valores[0].trim().toDoubleOrNull() ?: continue
-            val latitude = valores[1].trim().toDoubleOrNull() ?: continue
-
-// Valida os limites geográficos das coordenadas.
-            if (longitude !in -180.0..180.0) continue
-            if (latitude !in -90.0..90.0) continue
-
-            val nome = placemark
-                .getElementsByTagNameNS("*", "name")
-                .item(0)?.textContent?.trim()
-
-            val identificador = nome?.takeIf {
-                it.matches(Regex("\\d{4,11}"))
-            }
-
-            val descricao = placemark
-                .getElementsByTagNameNS("*", "description")
-                .item(0)?.textContent?.trim()
-
-            pontos.add(
-                PontoGeografico(
-                    identificador = identificador,
-                    nome = nome,
-                    descricao = descricao,
-                    latitude = latitude,
-                    longitude = longitude
+        while (parser.nextToken() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.DOCDECL -> throw org.xmlpull.v1.XmlPullParserException(
+                    "DOCTYPE declarations are not supported in KML files."
                 )
-            )
+                XmlPullParser.START_TAG -> when (parser.name) {
+                    "Placemark" -> {
+                        placemarkAberto = true
+                        primeiroPointEncontrado = false
+                        profundidadePrimeiroPoint = null
+                        nome = null
+                        descricao = null
+                        textoCoordenadas = null
+                    }
+                    "Point" -> if (placemarkAberto && !primeiroPointEncontrado) {
+                        primeiroPointEncontrado = true
+                        profundidadePrimeiroPoint = parser.depth
+                    }
+                    "name" -> if (placemarkAberto && nome == null) nome = lerTextoConteudo(parser)
+                    "description" -> if (placemarkAberto && descricao == null) descricao = lerTextoConteudo(parser)
+                    "coordinates" -> if (
+                        placemarkAberto && profundidadePrimeiroPoint?.let { parser.depth > it } == true &&
+                        textoCoordenadas == null
+                    ) {
+                        textoCoordenadas = lerTextoConteudo(parser)
+                    }
+                }
+                XmlPullParser.END_TAG -> when (parser.name) {
+                    "Point" -> if (parser.depth == profundidadePrimeiroPoint) {
+                        profundidadePrimeiroPoint = null
+                    }
+                    "Placemark" -> if (placemarkAberto) {
+                        val valores = textoCoordenadas?.split(",")
+                        if (valores != null && valores.size >= 2) {
+                            val longitude = valores[0].trim().toDoubleOrNull()
+                            val latitude = valores[1].trim().toDoubleOrNull()
+                            if (longitude != null && latitude != null &&
+                                longitude in -180.0..180.0 && latitude in -90.0..90.0
+                            ) {
+                                pontos.add(
+                                    PontoGeografico(
+                                        identificador = nome?.takeIf { it.matches(Regex("\\d{4,11}")) },
+                                        nome = nome,
+                                        descricao = descricao,
+                                        latitude = latitude,
+                                        longitude = longitude
+                                    )
+                                )
+                            }
+                        }
+                        placemarkAberto = false
+                        primeiroPointEncontrado = false
+                        profundidadePrimeiroPoint = null
+                    }
+                }
+            }
         }
 
         return pontos
+    }
+
+    private fun lerTextoConteudo(parser: XmlPullParser): String {
+        val profundidadeElemento = parser.depth
+        val texto = StringBuilder()
+
+        while (true) {
+            when (parser.nextToken()) {
+                XmlPullParser.TEXT, XmlPullParser.CDSECT, XmlPullParser.ENTITY_REF -> {
+                    parser.text?.let(texto::append)
+                }
+                XmlPullParser.END_TAG -> if (parser.depth == profundidadeElemento) {
+                    return texto.toString().trim()
+                }
+            }
+        }
     }
 }
