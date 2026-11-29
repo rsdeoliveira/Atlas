@@ -105,6 +105,7 @@ Esses formatos não devem ser reconhecidos até uma versão futura explicitament
 | CT-33 | Pesquisa Room: pesquisar cada formato válido, incluindo códigos com zero inicial, e valores semelhantes por prefixo/sufixo. | Cada busca retorna o identificador exato. Aprovação: resultados corretos para os dez formatos válidos e ausência de correspondência parcial nos exemplos semelhantes. | Alta | Aprovado: Android 14 em 29/11/2026 |
 | CT-34 | Pesquisa Room: pesquisar valor com correspondência parcial em identificador, CDC de 12 dígitos e código de subestação. | Nenhum resultado por identificador parcial ou por formatos futuros fora do escopo. Aprovação: lista vazia quando não há correspondência textual em nome/descrição. | Alta | Aprovado: Android 14 em 29/11/2026 |
 | CT-35 | Pesquisa Room: pesquisar termos presentes em nome e descrição e depois termo vazio. | Busca textual parcial continua funcionando e termo vazio retorna zero resultados. Aprovação: correspondência correta nos dois campos e lista vazia para termo vazio. | Alta | Aprovado: Android 14 em 29/11/2026 |
+| CT-36 | Teste de sobrecarga: selecionar e importar 19 arquivos KML/KMZ. | Teste executado pelo usuário; o aplicativo permaneceu funcional após a importação. A quantidade de pontos não foi contabilizada. | Média | Aprovado: confirmado pelo usuário |
 
 ## 6. Registro individual de execução
 
