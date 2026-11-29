@@ -7,6 +7,7 @@ import androidx.room.withTransaction
 import br.com.atlas.app.data.database.DatabaseProvider
 import br.com.atlas.app.data.model.ArquivoGeografico
 import br.com.atlas.app.data.model.Equipamento
+import br.com.atlas.app.data.model.IdentificadorEquipamento
 import br.com.atlas.app.data.parser.ArquivoGeograficoParser
 import java.io.File
 import java.io.FileOutputStream
@@ -164,7 +165,8 @@ class ArquivoRepository(context: Context) {
     }
 
     suspend fun pesquisarPontos(termo: String): List<ResultadoPesquisa> {
-        return equipamentoDao.pesquisarComOrigem(termo)
+        val chaveExata = IdentificadorEquipamento.reconhecer(termo)
+        return equipamentoDao.pesquisarComOrigem(termo, chaveExata)
     }
 
     suspend fun excluirArquivo(arquivoId: Int) {

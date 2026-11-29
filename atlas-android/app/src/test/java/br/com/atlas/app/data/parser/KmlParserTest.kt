@@ -28,6 +28,33 @@ class KmlParserTest {
     }
 
     @Test
+    fun recognizesCurrentIdentifierFormatsAndPreservesNonMatchingEquipmentData() {
+        val validNames = listOf(
+            "1234", "12345", "123456", "12345678912", "BO123456789", "D0123456789",
+            "001234", "PB123456789", "E0123456789", "W0123456789"
+        )
+        val invalidNames = listOf("123", "1234567", "12345678", "123456789123", "21L3", "02T1", "21H1", "ABC123", "12A456", "123 456", "")
+        val names = validNames + invalidNames
+        val points = parser.lerStream(kml(names.joinToString("") { name ->
+            """
+            <Placemark><name>$name</name><description>Descrição</description>
+              <Point><coordinates>-46.6333,-23.5505,0</coordinates></Point>
+            </Placemark>
+            """.trimIndent()
+        }))
+
+        assertEquals(names.size, points.size)
+        assertEquals(validNames, points.take(validNames.size).map { it.identificador })
+        points.drop(validNames.size).forEachIndexed { index, point ->
+            assertNull(point.identificador)
+            assertEquals(invalidNames[index], point.nome)
+            assertEquals("Descrição", point.descricao)
+            assertEquals(-23.5505, point.latitude, 0.0)
+            assertEquals(-46.6333, point.longitude, 0.0)
+        }
+    }
+
+    @Test
     fun skipsMalformedAndOutOfRangeCoordinates() {
         val points = parser.lerStream(kml("""
             <Placemark><name>bad</name><Point><coordinates>n/a,10</coordinates></Point></Placemark>

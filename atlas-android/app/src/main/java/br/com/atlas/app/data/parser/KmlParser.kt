@@ -2,6 +2,7 @@ package br.com.atlas.app.data.parser
 
 import android.content.Context
 import android.net.Uri
+import br.com.atlas.app.data.model.IdentificadorEquipamento
 import br.com.atlas.app.data.model.PontoGeografico
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
@@ -77,7 +78,7 @@ class KmlParser {
                             ) {
                                 pontos.add(
                                     PontoGeografico(
-                                        identificador = nome?.takeIf { it.matches(Regex("\\d{4,11}")) },
+                                        identificador = IdentificadorEquipamento.reconhecer(nome),
                                         nome = nome,
                                         descricao = descricao,
                                         latitude = latitude,

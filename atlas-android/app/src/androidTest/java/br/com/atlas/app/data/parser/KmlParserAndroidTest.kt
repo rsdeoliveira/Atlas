@@ -25,9 +25,29 @@ class KmlParserAndroidTest {
 
         assertEquals(1, points.size)
         assertEquals("1234", points.single().nome)
+        assertEquals("1234", points.single().identificador)
         assertEquals("Marco", points.single().descricao)
         assertEquals(-23.5505, points.single().latitude, 0.0)
         assertEquals(-46.6333, points.single().longitude, 0.0)
+    }
+
+    @Test
+    fun recognizesCurrentIdentifierFormatsAndRetainsNonMatchingNamesOnAndroidRuntime() {
+        val xml = kml("""
+            <Placemark><name>1234</name><description>Equipamento um</description><Point><coordinates>10,20</coordinates></Point></Placemark>
+            <Placemark><name>000123</name><description>Equipamento dois</description><Point><coordinates>11,21</coordinates></Point></Placemark>
+            <Placemark><name>BO123456789</name><description>Equipamento três</description><Point><coordinates>12,22</coordinates></Point></Placemark>
+            <Placemark><name>D0123456789</name><description>Equipamento quatro</description><Point><coordinates>13,23</coordinates></Point></Placemark>
+            <Placemark><name>123456789123</name><description>CDC futuro</description><Point><coordinates>14,24</coordinates></Point></Placemark>
+        """)
+
+        val points = parser.lerStream(ByteArrayInputStream(xml.toByteArray()))
+
+        assertEquals(listOf("1234", "000123", "BO123456789", "D0123456789", null), points.map { it.identificador })
+        assertEquals("123456789123", points.last().nome)
+        assertEquals("CDC futuro", points.last().descricao)
+        assertEquals(24.0, points.last().latitude, 0.0)
+        assertEquals(14.0, points.last().longitude, 0.0)
     }
 
     @Test

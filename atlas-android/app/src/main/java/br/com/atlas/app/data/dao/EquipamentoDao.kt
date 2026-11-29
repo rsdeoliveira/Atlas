@@ -28,19 +28,20 @@ interface EquipamentoDao {
     FROM equipamentos
     INNER JOIN arquivos_geograficos
         ON equipamentos.arquivoOrigemId = arquivos_geograficos.id
-    WHERE equipamentos.nome LIKE '%' || :termo || '%'
-        OR equipamentos.descricao LIKE '%' || :termo || '%'
-        OR equipamentos.identificador LIKE '%' || :termo || '%'
+    WHERE :termo != '' AND ((:chaveExata IS NOT NULL
+            AND equipamentos.identificador = :chaveExata)
+        OR equipamentos.nome LIKE '%' || :termo || '%'
+        OR equipamentos.descricao LIKE '%' || :termo || '%')
     ORDER BY equipamentos.nome
 """)
-    suspend fun pesquisarComOrigem(termo: String): List<ResultadoPesquisa>
+    suspend fun pesquisarComOrigem(termo: String, chaveExata: String?): List<ResultadoPesquisa>
 
 
     @Query("""
         SELECT * FROM equipamentos
-        WHERE nome LIKE '%' || :termo || '%'
-        OR descricao LIKE '%' || :termo || '%'
-        OR identificador LIKE '%' || :termo || '%'
+        WHERE :termo != '' AND (identificador = :termo
+        OR nome LIKE '%' || :termo || '%'
+        OR descricao LIKE '%' || :termo || '%')
     """)
     suspend fun pesquisar(termo: String): List<Equipamento>
 

@@ -59,6 +59,13 @@ Preservar os arquivos de entrada usados na execução para que os casos possam s
 - Falhas apresentam feedback compreensível e não deixam registros ou arquivos parciais indevidos.
 - Cada caso executado recebe resultado, evidência e observação; defeitos recebem identificador e são retestados após correção.
 
+### Formatos de identificador fora do escopo atual
+
+- CDC numérico de 12 dígitos (exemplo: `123456789123`).
+- Componentes de subestação (exemplos: `21L3`, `02T1`, `21H1`).
+
+Esses formatos não devem ser reconhecidos até uma versão futura explicitamente autorizada.
+
 ## 5. Casos de teste
 
 | ID | Cenário e procedimento | Resultado esperado | Prioridade | Resultado da execução |
@@ -72,7 +79,7 @@ Preservar os arquivos de entrada usados na execução para que os casos possam s
 | CT-07 | Importar KML malformado, KMZ inválido ou KMZ sem KML interno. | Operação falha com feedback; nenhum arquivo/ponto parcial permanece cadastrado. | Alta | Não executado |
 | CT-08 | Importar KML sem pontos `Point`. | Importação é recusada e informa que não foram encontrados pontos geográficos. | Alta | Não executado |
 | CT-09 | Importar pontos com latitude/longitude nos limites e fora dos limites válidos. | Coordenadas válidas são aceitas; inválidas são ignoradas conforme regra do parser. | Alta | Não executado |
-| CT-10 | Pesquisar por identificador completo e parcial existente. | Resultados correspondentes são listados com nome do arquivo de origem. | Alta | Não executado |
+| CT-10 | Pesquisar por identificador completo em um dos formatos atuais aceitos. | Somente equipamentos com identificador exatamente igual aparecem, com nome do arquivo de origem. | Alta | Não executado |
 | CT-11 | Pesquisar por nome e por descrição. | Resultados que correspondem ao termo aparecem. | Alta | Não executado |
 | CT-12 | Pesquisar termo inexistente e limpar o campo de pesquisa. | Termo inexistente não mostra resultados; ao limpar, a lista de resultados da pesquisa é removida. | Média | Não executado |
 | CT-13 | Importar pontos com identificadores iguais no mesmo arquivo e em arquivos diferentes. | Registros distintos continuam disponíveis; cada resultado mostra sua origem. | Alta | Não executado |
@@ -92,6 +99,12 @@ Preservar os arquivos de entrada usados na execução para que os casos possam s
 | CT-27 | Parser JVM e instrumentado: usar elementos filhos e CDATA em `name` e `description`. | Texto descendente é concatenado com espaços e CDATA, equivalente a `textContent`. | Alta | Aprovado nas suítes JVM e instrumentada em 28/11/2026 |
 | CT-28 | Parser JVM e instrumentado: incluir dois Points com coordenadas diferentes no mesmo Placemark. | Somente as coordenadas do primeiro Point são usadas. | Alta | Aprovado nas suítes JVM e instrumentada em 28/11/2026 |
 | CT-29 | Parser JVM e instrumentado: primeiro Point sem coordenadas e primeiro Point com coordenadas inválidas, ambos seguidos por Point válido. | Em ambos os casos, o Placemark é descartado; coordenadas do Point posterior não são utilizadas. | Alta | Aprovado nas suítes JVM e instrumentada em 28/11/2026 |
+| CT-30 | Parser JVM: importar os identificadores `1234`, `12345`, `123456`, `12345678912`, `BO123456789`, `D0123456789`, `001234`, `PB123456789`, `E0123456789` e `W0123456789`. | Cada ponto recebe o identificador textual original, incluindo zeros iniciais. Aprovação: todos correspondem exatamente aos valores da entrada. | Alta | Aprovado: suíte JVM em 29/11/2026 |
+| CT-31 | Parser JVM: importar valores fora dos formatos atuais, incluindo `123`, `1234567`, `12345678`, `123456789123`, `21L3`, `02T1`, `21H1`, texto com letras/dígitos misturados, espaços e vazio. | Pontos com coordenadas válidas continuam preservados, mas identificador fica nulo. Aprovação: nenhum valor fora dos padrões atuais é reconhecido. | Alta | Aprovado: suíte JVM em 29/11/2026 |
+| CT-32 | Parser instrumentado: repetir amostras numéricas e alfanuméricas válidas e inválidas no runtime Android. | Identificadores seguem os mesmos critérios da JVM; nome, descrição e coordenadas não mudam. Aprovação: campos conferem com entrada. | Alta | Aprovado: Android 14 em 29/11/2026 |
+| CT-33 | Pesquisa Room: pesquisar cada formato válido, incluindo códigos com zero inicial, e valores semelhantes por prefixo/sufixo. | Cada busca retorna o identificador exato. Aprovação: resultados corretos para os dez formatos válidos e ausência de correspondência parcial nos exemplos semelhantes. | Alta | Aprovado: Android 14 em 29/11/2026 |
+| CT-34 | Pesquisa Room: pesquisar valor com correspondência parcial em identificador, CDC de 12 dígitos e código de subestação. | Nenhum resultado por identificador parcial ou por formatos futuros fora do escopo. Aprovação: lista vazia quando não há correspondência textual em nome/descrição. | Alta | Aprovado: Android 14 em 29/11/2026 |
+| CT-35 | Pesquisa Room: pesquisar termos presentes em nome e descrição e depois termo vazio. | Busca textual parcial continua funcionando e termo vazio retorna zero resultados. Aprovação: correspondência correta nos dois campos e lista vazia para termo vazio. | Alta | Aprovado: Android 14 em 29/11/2026 |
 
 ## 6. Registro individual de execução
 
@@ -154,3 +167,18 @@ Preencher após a execução da campanha:
 - `:app:assembleDebug --rerun-tasks` — `BUILD SUCCESSFUL`; 37 tarefas executadas.
 - `:app:connectedDebugAndroidTest` — não executado: `adb devices -l` não listou dispositivos disponíveis. Nenhum emulador ou imagem Android foi iniciado/instalado nesta sessão.
 - Compatibilidade instrumentada observada nesta sessão: não validada. Os resultados de API 34 registrados na seção anterior são históricos e não fazem parte desta execução.
+
+### Validação da chave de seis dígitos — 29/11/2026
+
+- `:app:testDebugUnitTest` — não executado. A primeira tentativa foi bloqueada pelo lock do cache Gradle; após liberar o acesso ao cache, o Gradle falhou durante a configuração, antes de executar tarefas, informando que o diretório do projeto era inválido/não gravável.
+- `:app:assembleDebug` — não executado pelo mesmo erro de configuração do diretório do projeto.
+- `:app:connectedDebugAndroidTest` — não executado. `adb devices -l` não conseguiu iniciar o servidor ADB (`could not read ok from ADB Server`), portanto não foi possível confirmar dispositivo/emulador disponível. A configuração Gradle também está bloqueada pelo erro de diretório.
+- Uma cópia temporária do módulo em `work/atlas-android-validation` apresentou a mesma falha de diretório no Gradle; nenhum resultado dessa cópia é contado como teste aprovado.
+- Resultado desta validação: 0 testes executados, 0 aprovados e 0 reprovados; testes e compilação permanecem sem validação neste ambiente.
+
+### Revisão dos formatos de identificador — 29/11/2026
+
+- `:app:testDebugUnitTest` — `BUILD SUCCESSFUL`; XMLs registram 8 testes: 8 aprovados, 0 falhos/erros e 0 ignorados (7 de `KmlParserTest`, 1 de `ExampleUnitTest`).
+- `:app:connectedDebugAndroidTest` — `BUILD SUCCESSFUL`; relatório XML registra 12 testes: 12 aprovados, 0 falhos/erros e 0 ignorados (7 de `KmlParserAndroidTest`, 4 de `EquipamentoDaoSearchTest`, 1 de `ExampleInstrumentedTest`). A execução instrumentada está confirmada pelos casos individuais e pelo dispositivo reportado: Motorola Edge 30 Fusion, Android 14.
+- `:app:assembleDebug` — `BUILD SUCCESSFUL`, conforme saída PowerShell informada pelo responsável pela validação.
+- Os resultados de teste anteriores da revisão de seis dígitos são históricos; os totais acima correspondem aos relatórios atuais dos formatos de identificador.
