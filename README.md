@@ -178,6 +178,11 @@ Durante a validação funcional foram verificados:
 ## Repositório
 
 Código-fonte: https://github.com/rsdeoliveira/Atlas
+## Documentação e Entregas
+- [Plano de Testes](docs/TestCasePlan.md)
+- [Registro de Utilização da IA](docs/Registro_de_Utilizacao_da_IA_Atlas.pdf)
+- [Evidências de Testes](docs/evidencias/)
+- [Capturas de Tela](docs/screenshots/)
 
 ---
 
