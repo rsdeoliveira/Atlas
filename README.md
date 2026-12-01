@@ -1,189 +1,142 @@
 # Atlas — Sistema de Localização de Pontos
 
-Aplicativo Android desenvolvido em **Kotlin** e **Jetpack Compose** para importar arquivos geográficos KML/KMZ, pesquisar pontos e abrir suas coordenadas em aplicativos de mapas, como o Google Maps.
+O Atlas é um aplicativo Android para importar dados geográficos de arquivos KML e KMZ, consultar equipamentos e abrir suas coordenadas em aplicativos de mapas. Ele organiza os pontos no próprio dispositivo para facilitar a busca por identificador, nome ou descrição.
 
-O Atlas mantém os arquivos importados e os pontos extraídos no armazenamento local do dispositivo. A pesquisa é realizada sobre todos os arquivos cadastrados.
+## Visão geral
 
-## Capturas de tela
+O usuário importa um ou mais arquivos pelo seletor de documentos do Android ou compartilha/abre um arquivo compatível com o Atlas. O aplicativo lê os elementos `Point`, valida as coordenadas e armazena os arquivos e registros localmente. A pesquisa consulta os dados importados e apresenta a origem e as coordenadas de cada resultado.
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/tela-inicial.png" alt="Tela inicial do Atlas" width="280">
-      <br>
-      <strong>Tela inicial</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/menu-lateral.png" alt="Menu lateral do Atlas" width="280">
-      <br>
-      <strong>Menu lateral</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/estado-vazio.png" alt="Estado vazio com orientação para importar arquivos" width="280">
-      <br>
-      <strong>Estado sem arquivos</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/meus-arquivos.png" alt="Gerenciamento dos arquivos importados" width="280">
-      <br>
-      <strong>Meus arquivos</strong>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/pesquisa-resultados.png" alt="Resultados de pesquisa com identificadores repetidos" width="280">
-      <br>
-      <strong>Pesquisa de equipamentos</strong>
-    </td>
-  </tr>
-</table>
+### Tecnologias principais
 
-## Funcionalidades
-
-- Importação de arquivos KML e KMZ.
-- Importação de múltiplos arquivos em uma operação.
-- Recebimento de arquivos compartilhados por aplicativos compatíveis.
-- Extração de elementos geográficos do tipo `Point`.
-- Armazenamento local dos arquivos importados e dos pontos extraídos.
-- Pesquisa global por identificador, nome ou descrição.
-- Exibição do arquivo de origem de cada resultado.
-- Manutenção de registros com identificadores repetidos como resultados independentes.
-- Abertura das coordenadas em aplicativo de mapas compatível, como o Google Maps.
-- Listagem, seleção e exclusão de arquivos importados.
-- Atualização dos dados quando um arquivo com o mesmo nome é importado novamente.
-- Feedback de processamento, incluindo sucessos e falhas.
-- Interface com suporte aos temas claro e escuro.
-
-## Como funciona
-
-### 1. Importação
-
-O usuário seleciona um ou mais arquivos KML/KMZ pelo seletor de documentos do Android ou compartilha um arquivo com o Atlas por outro aplicativo compatível.
-
-O aplicativo copia o arquivo para seu armazenamento privado e inicia o processamento.
-
-### 2. Leitura e extração
-
-- Arquivos KML são lidos como documentos XML.
-- Arquivos KMZ são pacotes compactados; o aplicativo localiza e processa o conteúdo KML.
-- O parser extrai os elementos `Point` e suas coordenadas.
-- Informações como nome e descrição são associadas ao ponto quando disponíveis.
-
-### 3. Validação e armazenamento
-
-As coordenadas são verificadas antes de serem armazenadas. Pontos com coordenadas inválidas são ignorados. Arquivos sem pontos geográficos válidos ou que não possam ser processados são tratados como falhas de importação.
-
-Os dados são persistidos localmente com Room. Não é necessário um servidor para importar ou pesquisar os arquivos.
-
-### 4. Pesquisa
-
-A pesquisa consulta os pontos de todos os arquivos importados. Os resultados mantêm a referência ao arquivo de origem, permitindo distinguir registros com identificadores iguais.
-
-### 5. Abertura no mapa
-
-Ao selecionar um resultado, o Atlas encaminha suas coordenadas ao Android para abertura em um aplicativo compatível, como o Google Maps.
-
-## Gerenciamento de arquivos
-
-Na opção **Meus arquivos**, o usuário pode:
-
-- Consultar os arquivos importados, a quantidade de pontos e a data de importação.
-- Selecionar arquivos individualmente ou selecionar todos.
-- Excluir os arquivos selecionados.
-
-A exclusão de um arquivo também remove os pontos associados a ele.
-
-Quando um arquivo com o mesmo nome de outro já cadastrado é importado, o Atlas substitui o registro anterior pelos dados da nova importação.
-
-## Tecnologias
-
-| Tecnologia | Utilização |
+| Tecnologia | Uso |
 |---|---|
-| Kotlin | Linguagem de programação |
-| Jetpack Compose | Construção da interface |
+| Kotlin e Jetpack Compose | Aplicativo Android e interface |
 | Material 3 | Componentes visuais |
 | Room | Persistência local |
 | Kotlin Coroutines | Operações assíncronas |
-| Android Storage Access Framework | Seleção de arquivos |
-| XML/DOM | Leitura de KML |
-| ZIP | Leitura de pacotes KMZ |
-| Android Intents | Integração com compartilhamento e aplicativos de mapas |
+| Android Storage Access Framework e Intents | Seleção, abertura e compartilhamento de arquivos |
+| XML Pull Parser e ZIP | Leitura de KML e conteúdo KML em KMZ |
 
-## Estrutura do projeto
+## Funcionalidades
 
-```text
-br.com.atlas.app/
-├── data/
-│   ├── dao/
-│   ├── database/
-│   ├── model/
-│   ├── parser/
-│   └── repository/
-├── ui/
-│   ├── components/
-│   ├── screens/
-│   └── theme/
-├── ImportRequest.kt
-└── MainActivity.kt
-```
+- Importação de arquivos KML e KMZ, inclusive múltiplos arquivos na mesma seleção.
+- Recebimento de arquivos por compartilhamento ou abertura em aplicativos compatíveis.
+- Extração e validação de coordenadas de elementos geográficos `Point`.
+- Armazenamento local dos arquivos e pontos importados com Room.
+- Pesquisa de identificadores reconhecidos por correspondência exata e busca textual por nome ou descrição.
+- Exibição de identificador, nome, descrição, coordenadas e arquivo de origem quando disponíveis.
+- Exibição dos resultados em lista rolável, sem o corte anterior de 50 itens.
+- Abertura das coordenadas em aplicativo de mapas compatível. Se não houver um aplicativo disponível, o Atlas apresenta uma mensagem.
+- Consulta, seleção e exclusão de arquivos importados; a exclusão também remove os pontos associados.
+- Substituição dos dados anteriores quando outro arquivo com o mesmo nome é importado.
+- Interface que acompanha o tema claro ou escuro do sistema.
 
-## Executar o projeto
+## Capturas de tela
 
-### Requisitos
+As imagens abaixo são capturas existentes da interface do Atlas.
 
-- Android Studio.
-- Android SDK compatível com a configuração do projeto.
-- Dispositivo Android ou emulador.
+<p align="center">
+  <img src="docs/screenshots/tela-inicial.png" alt="Tela inicial do Atlas" width="240">
+  <img src="docs/screenshots/pesquisa-resultados.png" alt="Pesquisa com resultados e coordenadas" width="240">
+  <img src="docs/screenshots/meus-arquivos.png" alt="Gerenciamento de arquivos importados" width="240">
+</p>
 
-### Passos
+[Ver a galeria de capturas](docs/screenshots/).
 
-1. Clone o repositório:
+## Documentação
+
+- [Manual do Usuário (PDF)](docs/Manual_do_Usuário.pdf)
+- [Relatório de Utilização de IA (PDF)](docs/Relatório_de_Utilização_de_IA.pdf)
+- [Plano e Casos de Teste](docs/TestCasePlan.md)
+- [Evidências de testes disponíveis no repositório](docs/evidencias/testes/)
+
+A apresentação final de slides não está disponível neste repositório.
+
+## Requisitos e ambiente de desenvolvimento
+
+| Componente | Versão/configuração do projeto |
+|---|---|
+| JDK para o daemon Gradle | 25, definido em `atlas-android/gradle/gradle-daemon-jvm.properties` |
+| Gradle Wrapper | 9.6.0 |
+| Android Gradle Plugin | 9.5.2 |
+| Kotlin | 2.2.10 |
+| KSP | 2.2.10-2.0.2 |
+| Android SDK | `compileSdk` 37; `minSdk` 26; `targetSdk` 37 |
+| Android SDK Build Tools | 36.0.0 no ambiente de validação |
+| Room | 2.8.4 |
+| Compose BOM | 2026.02.01 |
+| Compatibilidade do bytecode | Java e Kotlin direcionados a JVM 11 |
+
+É necessário ter Android Studio compatível com o Android Gradle Plugin do projeto, JDK 25, Android SDK 37, Build Tools 36.0.0 e um dispositivo ou emulador Android API 26 ou posterior. A versão do Android Studio não está fixada nos arquivos do projeto.
+
+## Instalação e execução
+
+1. Clone o repositório e abra a pasta `atlas-android` no Android Studio:
 
    ```bash
    git clone https://github.com/rsdeoliveira/Atlas.git
+   cd Atlas/atlas-android
    ```
 
-2. Abra a pasta `atlas-android` no Android Studio.
-3. Aguarde a sincronização do Gradle.
-4. Conecte um dispositivo Android ou inicie um emulador.
-5. Execute a configuração `app` pelo Android Studio.
+2. Configure o Gradle JDK como JDK 25, sincronize o projeto e conecte um dispositivo Android ou inicie um emulador com API 26 ou posterior.
+3. No Android Studio, execute a configuração `app` para instalar e iniciar o aplicativo.
 
-## Testes realizados
+No Windows/PowerShell, os comandos abaixo devem ser executados dentro de `atlas-android`:
 
-Durante a validação funcional foram verificados:
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:installDebug
+```
 
-- Importação de arquivos KML e KMZ.
-- Importação de vários arquivos e conjuntos com milhares de pontos.
-- Pesquisa por identificadores existentes, inexistentes e parciais.
-- Pesquisa por nome e descrição.
-- Identificadores repetidos no mesmo arquivo e em arquivos diferentes.
-- Arquivos vazios, inválidos ou corrompidos.
-- Coordenadas inválidas e valores nos limites geográficos.
-- Atualização de arquivo com o mesmo nome.
-- Exclusão de arquivos e dos respectivos pontos.
-- Persistência após fechar e reabrir o aplicativo.
-- Abertura de coordenadas no Google Maps.
-- Recebimento de arquivos compartilhados.
-- Navegação e apresentação da interface em diferentes dispositivos Android.
+O APK Debug é gerado em:
 
-## Limitações
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-- O Atlas processa geometrias do tipo `Point`. Linhas e polígonos não são convertidos em pontos pesquisáveis.
-- O aplicativo não possui mecanismo próprio de mapas ou navegação.
-- A abertura de mapas e rotas é delegada a aplicativos externos.
-- O acesso a mapas e rotas pode exigir conexão com a internet.
-- Não há backend, sincronização em nuvem ou compartilhamento de banco de dados entre dispositivos.
-- Os arquivos e registros importados são mantidos localmente no dispositivo.
+Também pode ser instalado em um dispositivo conectado via ADB:
+
+```powershell
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+## Testes e validação
+
+As suítes automatizadas foram executadas após as correções técnicas em 30/11/2026:
+
+| Verificação | Resultado registrado |
+|---|---|
+| `:app:testDebugUnitTest` | 8 testes executados; 8 aprovados, 0 falhas e 0 erros |
+| `:app:connectedDebugAndroidTest` | 12 testes executados; 12 aprovados, 0 falhas e 0 erros; AVD Android 17/API 37 |
+| `:app:assembleDebug` | `BUILD SUCCESSFUL` |
+
+Para repetir os testes, a partir de `atlas-android`:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+O segundo comando requer um dispositivo ou emulador conectado. O plano marca CT-01 a CT-22 como não executados; esses cenários não devem ser tratados como resultados de teste. CT-36 registra uma confirmação manual do responsável para importação de 19 arquivos, sem contagem de pontos ou captura específica.
+
+Os resultados de 30/11 foram gerados em `atlas-android/app/build` durante a validação local e não estão versionados. Os XMLs em `docs/evidencias/testes/` são evidências versionadas de execuções anteriores, datadas de 29/11/2026.
+
+O build passou, mas o log ainda registra avisos sobre a configuração experimental `android.disallowKotlinSourceSets=false` e o alvo JDK 25 do compilador Kotlin, que informa fallback para JVM 24 em tarefas auxiliares. O bytecode do módulo está configurado para JVM 11.
+
+## Limitações conhecidas
+
+- O parser processa geometrias do tipo `Point` e utiliza apenas o primeiro `Point` encontrado em cada `Placemark`; linhas e polígonos não são convertidos em pontos pesquisáveis.
+- A abertura de coordenadas depende de um aplicativo externo de mapas; o Atlas não fornece mapa ou navegação próprios.
+- Os dados são armazenados localmente. O projeto não inclui backend, sincronização em nuvem ou compartilhamento entre dispositivos.
+- Não há configuração de assinatura Release nem evidência de implantação acessível. O APK Debug é um artefato de desenvolvimento, não uma distribuição Release.
+
+## Manutenção e evolução
+
+- Mantenha versões de plugins e bibliotecas centralizadas em `atlas-android/gradle/libs.versions.toml` e valide alterações com os testes JVM, instrumentados e o build Debug.
+- Ao alterar entidades ou consultas Room, incremente a versão do banco quando necessário, crie e teste a migração correspondente e mantenha os dados existentes.
+- Antes de distribuir uma versão, defina `versionCode`/`versionName`, configure assinatura Release em ambiente seguro e valide o APK resultante. Não inclua keystore ou senhas no repositório.
+- Registre novas execuções de teste em `docs/evidencias/` com data, ambiente e resultado, distinguindo casos planejados de casos executados.
 
 ## Repositório
 
-Código-fonte: https://github.com/rsdeoliveira/Atlas
-## Documentação e Entregas
-- [Plano de Testes](docs/TestCasePlan.md)
-- [Registro de Utilização da IA](docs/Registro_de_Utilizacao_da_IA_Atlas.pdf)
-- [Evidências de Testes](docs/evidencias/)
-- [Capturas de Tela](docs/screenshots/)
-
----
-
-**Atlas — Sistema de Localização de Pontos**
+[Código-fonte do Atlas](https://github.com/rsdeoliveira/Atlas)
