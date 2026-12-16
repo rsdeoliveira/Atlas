@@ -1,7 +1,46 @@
+import org.gradle.api.GradleException
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+val releaseSigningPropertyNames = listOf(
+    "ATLAS_STORE_FILE",
+    "ATLAS_STORE_PASSWORD",
+    "ATLAS_KEY_ALIAS",
+    "ATLAS_KEY_PASSWORD"
+)
+
+val releaseSigningProperties = releaseSigningPropertyNames.associateWith { name ->
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+}
+
+val missingReleaseSigningProperties = releaseSigningPropertyNames.filter { name ->
+    releaseSigningProperties[name] == null
+}
+
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    group = "verification"
+    description = "Verifica as propriedades necessárias para assinar o Release."
+
+    val missingPropertiesForTask = missingReleaseSigningProperties.toList()
+
+    inputs.property(
+        "missingReleaseSigningProperties",
+        missingPropertiesForTask
+    )
+
+    doLast {
+        if (missingPropertiesForTask.isNotEmpty()) {
+            throw GradleException(
+                "Não é possível gerar o Release assinado. " +
+                    "Configure as propriedades Gradle ausentes: " +
+                    missingPropertiesForTask.joinToString(", ")
+            )
+        }
+    }
 }
 
 android {
@@ -20,13 +59,33 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (missingReleaseSigningProperties.isEmpty()) {
+            maybeCreate("release").apply {
+                storeFile = file(
+                    releaseSigningProperties.getValue("ATLAS_STORE_FILE")!!
+                )
+                storePassword =
+                    releaseSigningProperties.getValue("ATLAS_STORE_PASSWORD")!!
+                keyAlias =
+                    releaseSigningProperties.getValue("ATLAS_KEY_ALIAS")!!
+                keyPassword =
+                    releaseSigningProperties.getValue("ATLAS_KEY_PASSWORD")!!
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (missingReleaseSigningProperties.isEmpty()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
+
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -34,6 +93,12 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.lifecycleTasks.registerPreBuild(validateReleaseSigning)
     }
 }
 
